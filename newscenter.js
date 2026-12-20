@@ -2,7 +2,7 @@
 
 NewsCenter                     ▄ ▄ ▄
 for Synchronet                 █████
-Version 0.261111               ▐▄█▄▌ cf
+Version 0.261220               ▐▄█▄▌ cf
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 by Craig Hendricks
 codefenix@conchaos.synchro.net
@@ -21,7 +21,7 @@ load("frame.js");
 require("html2asc.js", 'html2asc');
 require("dd_lightbar_menu.js", "DDLightbarMenu");
 
-const VERSION = "0.261111";
+const VERSION = "0.261220";
 const EXEC_PATH = backslash(js.exec_dir);
 const SCROLLER_PATH = "../xtrn/scroller/scroller.js";
 const SCROLLER_CMD_FMT = '?%s "%s" "%s" %s';
@@ -44,7 +44,8 @@ function decodeAndConvert(text) {
                             .replace(/&#8217;/g, "'")
                             .replace(/&#8220;/g, '"') 
                             .replace(/&#8221;/g, '"') 
-                            .replace(/&#8230;/g, '...') );
+                            .replace(/&#8230;/g, '...')
+                            .replace(/&sup2;/g, ascii(178)) );
 }
 
 function displayText(article_text, article_title) {

@@ -1,5 +1,5 @@
 NewsCenter
-version 0.261111
+version 0.261220
 
 by Craig Hendricks  
 codefenix@conchaos.synchro.net
@@ -147,7 +147,13 @@ Thanks & Greetz:
 
 Version History:
 
-v 0.261111 - November 11, 20216:
+v 0.261220 - December 20, 2026:
+
+  + Added another XML entity substitution for ASCII 178. Need a
+    better way of handling these instead of handling them one at
+    a time.
+
+v 0.261111 - November 11, 2026:
 
   + Reworked UTF8 character and XML entity substitutions in both 
     newscenter.js and rss-curl.js.
