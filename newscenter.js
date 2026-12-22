@@ -2,7 +2,7 @@
 
 NewsCenter                     ▄ ▄ ▄
 for Synchronet                 █████
-Version 0.261220               ▐▄█▄▌ cf
+Version 0.261222               ▐▄█▄▌ cf
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 by Craig Hendricks
 codefenix@conchaos.synchro.net
@@ -21,7 +21,7 @@ load("frame.js");
 require("html2asc.js", 'html2asc');
 require("dd_lightbar_menu.js", "DDLightbarMenu");
 
-const VERSION = "0.261220";
+const VERSION = "0.261222";
 const EXEC_PATH = backslash(js.exec_dir);
 const SCROLLER_PATH = "../xtrn/scroller/scroller.js";
 const SCROLLER_CMD_FMT = '?%s "%s" "%s" %s';
@@ -33,19 +33,29 @@ const DIVIDER = "\x01n\x01b" + (new Array(WIDTH).join(ascii(196))) + "\x01n";
 const BW_TEXT = false; // change to true for plain, non-colorized text
 const USER_AGENT = "Mozilla/5.0 (X11; " + (system.platform.indexOf("Win") >= 0 ? "Windows" : system.platform) + " " + system.architecture + "; rv:128.0) Gecko/20100101 Firefox/128.0"; // this is complete BS
 const FETCH_ATTEMPTS = 3;
-const USE_CURL = true;          // download articles with the external curl program first (see fetchPageCurl)
-const CURL_CMD = "curl";        // full path to curl if it isn't in the sbbs process's PATH
+const USE_CURL = true;   // download articles with the external curl program first (see fetchPageCurl)
+const CURL_CMD = "curl"; // full path to curl if it isn't in the sbbs process's PATH
+
+const XML_REPLACEMENTS = [
+     [/&#x27;/g,  "'"]
+    ,[/&#x39;/g,  "'"]       
+    ,[/&#8211;/g, "-"]
+    ,[/&#8212;/g, "-"]
+    ,[/&#8216;/g, "'"]
+    ,[/&#8217;/g, "'"]
+    ,[/&#8220;/g, '"']
+    ,[/&#8221;/g, '"']
+    ,[/&#8230;/g, '...']
+];
 
 function decodeAndConvert(text) {
-    return utf8_decode( text.replace(/&#x27;/g, "'")
-                            .replace(/&#x39;/g, "'")
-                            .replace(/&#8211;/g, "-")
-                            .replace(/&#8216;/g, "'")
-                            .replace(/&#8217;/g, "'")
-                            .replace(/&#8220;/g, '"') 
-                            .replace(/&#8221;/g, '"') 
-                            .replace(/&#8230;/g, '...')
-                            .replace(/&sup2;/g, ascii(178)) );
+
+    for (var x in XML_REPLACEMENTS) {
+        if (text.match(XML_REPLACEMENTS[x][0])) {
+            text = text.replace(XML_REPLACEMENTS[x][0], XML_REPLACEMENTS[x][1]);
+        }
+    }
+    return utf8_decode ( html_decode( text ) );
 }
 
 function displayText(article_text, article_title) {
@@ -55,7 +65,7 @@ function displayText(article_text, article_title) {
     ftext.write( decodeAndConvert( article_text ) + "\x01n\x01b\x01h/===END===/" );
     ftext.close();
     if (file_exists(SCROLLER_PATH)) {
-        bbs.exec( format(SCROLLER_CMD_FMT, SCROLLER_PATH, TEMP_NEWS_FILE, decodeAndConvert(article_title), "top" ), 0, EXEC_PATH );
+        bbs.exec( format(SCROLLER_CMD_FMT, SCROLLER_PATH, TEMP_NEWS_FILE, (article_title), "top" ), 0, EXEC_PATH );
     } else {
         console.clear(false);
         console.printfile(TEMP_NEWS_FILE);        
@@ -343,7 +353,7 @@ function getFullArticle(article_url, article_title) {
         }
 
         displayText("\x01q\x01l" +
-            decodeAndConvert(html2asc(scrapeArticleText(resp), BW_TEXT))  // convert the extracted content to ascii
+            html2asc(scrapeArticleText(resp), BW_TEXT)  // convert the extracted content to ascii
                 .replace(/\[(.|\n|\r)*?\]/g, "")  // strip out text between [] brackets, usually embedded urls, etc.
                 .replace(/\r/g, "")
                 .replace(/\n\n/g, "\x01n\n\n"),   // correct for colors that don't cancel
@@ -358,14 +368,14 @@ function showArticle(title, author, date, body, full_article_prompt, article_url
     console.clear();
     print("\x01n\x01bTitle:  \x01w\x01h" + lfexpand(word_wrap(title, WIDTH-10, WIDTH-10, true, true)).replace(/\r\n/g, "\r\n        ").trim());
     if (author) {
-        printf("\x01n\x01bAuthor: \x01w\x01h%s\r\n", html2asc(author, BW_TEXT).trim());
+        printf("\x01n\x01bAuthor: \x01w\x01h%s\r\n", author.trim());
     }
     print("\x01n\x01bDate:   \x01w\x01h" + (new Date(date)).toLocaleString());
     print(DIVIDER);
     if (body.search(/<\/?[a-z][\s\S]*>/i) >= 0) { // only convert html to ascii
         body = html2asc(body, BW_TEXT, true);     // if there's html in the body
     }
-    print(lfexpand(word_wrap(decodeAndConvert(body), WIDTH-1, WIDTH-1, true, true)));
+    print(lfexpand(word_wrap(body, WIDTH-1, WIDTH-1, true, true)));
 
     if (full_article_prompt) {
         if (!console.noyes("Read full article text")) {
@@ -432,12 +442,12 @@ function feedMenu(feedsource) {
         console.center("\x01w\x01hQ\x01k\x01\h) \x01w\x01hQ\x01nuit to Feed Menu");
         var lbArticleMenu = new DDLightbarMenu(1, startY+3, WIDTH-1, HEIGHT - (startY+5));
         for (var i = 0; i < rss.items.length; i++) {
+
             lbArticleMenu.Add(format(WIDTH >= 132 ? "\x01c\x01h%2d\x01k\x01h)\x01n \x01w\x01h%-109.109s\x01n \x01b\x01h%-9.9s" : "\x01c\x01h%2d\x01k\x01h)\x01n \x01w\x01h%-64.64s\x01n \x01b\x01h%-9.9s",
                                      i+1,
                                      decodeAndConvert(rss.items[i].title),
                                      system.datestr(new Date(rss.items[i].date).getTime() / 1000) ), i+1 );
 
-//print (decodeAndConvert(rss.items[i].title));									 
 									 
         }
         lbArticleMenu.AddAdditionalQuitKeys("qQ");
@@ -457,11 +467,11 @@ function feedMenu(feedsource) {
             selection = parseInt(selection) - 1;
             last_selected = selection;
             if (feedsource.description_is_full_article) {
-                displayText("\x01q\x01l" + decodeAndConvert(html2asc((rss.items[selection].body ?
+                displayText("\x01q\x01l" + 
+                    decodeAndConvert(html2asc((rss.items[selection].body ?
                                      rss.items[selection].body :
-                                     rss.items[selection].content), BW_TEXT)) 
-                        .replace(/\r/g, "")
-                    , decodeAndConvert(rss.items[selection].title));
+                                     rss.items[selection].content), BW_TEXT)).replace(/\r/g, ""), 
+                    decodeAndConvert(rss.items[selection].title));
             } else {
                 showArticle(decodeAndConvert(rss.items[selection].title),
                             rss.items[selection].author,

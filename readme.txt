@@ -1,5 +1,5 @@
 NewsCenter
-version 0.261220
+version 0.261222
 
 by Craig Hendricks  
 codefenix@conchaos.synchro.net
